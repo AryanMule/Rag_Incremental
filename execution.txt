@@ -18,6 +18,8 @@
 # 4. Generates embeddings using Google's Gemini model.
 # 5. Stores chunks, embeddings and metadata in ChromaDB.
 # 6. Verifies the total number of stored chunks.
+#
+# Note: Run when documents, metadata or indexing settings change.
 
 python ingetion.py
 
@@ -29,9 +31,11 @@ python ingetion.py
 # 1. Tests whether document chunking works correctly.
 # 2. Checks whether ChromaDB contains stored documents.
 # 3. Displays PASSED or FAILED for each test.
+#
 # Expected result: 2 tests passed.
+# Runs only the Day 32 tests.
 
-python -m pytest tests/ -v
+python -m pytest tests/test_chunking.py tests/test_chroma_retrieval.py -v
 
 
 # ============================================================
@@ -44,7 +48,10 @@ python -m pytest tests/ -v
 # 4. Calculates Reciprocal Rank Fusion (RRF).
 # 5. Uses retrieved context to generate an answer with Gemini.
 # 6. Displays the generated answer and source citations.
+#
 # Note: The final retrieval method depends on retriever.py.
+# Day 33 uses ask_question(question, session_id).
+# Your current main.py may also execute Day 35 agent questions.
 
 python main.py
 
@@ -58,6 +65,7 @@ python main.py
 # 3. Compares retrieved document IDs with expected source IDs.
 # 4. Calculates Recall@8 for each answerable question.
 # 5. Displays retrieval evaluation results.
+#
 # README reference result: Average Recall@8 = 97.22%.
 
 python -m tests.evaluation.evaluate_retrieval
@@ -73,6 +81,156 @@ python -m tests.evaluation.evaluate_retrieval
 # 4. Generates answers using the Gemini LLM.
 # 5. Displays generated answers alongside expected facts.
 # 6. Allows manual checking of relevance and factual accuracy.
+#
 # Note: This step makes multiple Gemini API calls.
+# Gemini free-tier quota limits may interrupt evaluation.
 
 python -m tests.evaluation.evaluate_answers
+
+
+# ============================================================
+# STEP 7: TEST CONVERSATION MEMORY (DAY 34)
+# ============================================================
+# Tests SQLite-based conversation memory.
+# 1. Verifies that user and assistant messages can be saved.
+# 2. Checks whether saved conversation history can be retrieved.
+# 3. Tests session isolation using different session IDs.
+# 4. Tests clearing conversation history for a session.
+# 5. Confirms that memory functions work correctly.
+#
+# File executed: tests/test_memory.py
+# Expected result: 3 tests passed.
+
+python -m pytest tests/test_memory.py -v
+
+
+# ============================================================
+# STEP 8: EXECUTE CONVERSATIONAL RAG (DAY 34)
+# ============================================================
+# Tests whether the RAG application remembers previous questions.
+# 1. Sends the first question using a session ID.
+# 2. Retrieves relevant policy documents from ChromaDB.
+# 3. Generates an answer using Gemini.
+# 4. Saves the question and answer in SQLite.
+# 5. Sends a follow-up question using the same session ID.
+# 6. Retrieves previous conversation history.
+# 7. Uses conversation context to understand the follow-up.
+# 8. Generates an answer and saves the updated conversation.
+#
+# Example questions:
+# First: Does my policy cover accidental damage?
+# Follow-up: What about theft?
+#
+# Note: main.py must contain the Day 34 questions.
+# If main.py contains Day 35 code, that code will also execute.
+
+python main.py
+
+
+# ============================================================
+# STEP 9: VERIFY SQLITE CONVERSATION PERSISTENCE (DAY 34)
+# ============================================================
+# Verifies that conversation history remains saved in SQLite.
+# 1. Opens the existing conversation database.
+# 2. Retrieves messages belonging to the test_chain session.
+# 3. Displays previous user questions and assistant responses.
+# 4. Confirms history can be retrieved in another Python process.
+#
+# Expected result: Previously saved conversation messages.
+# Use the same session ID defined in main.py.
+
+python -c "from src.memory.conversation import get_history; print(get_history('test_chain'))"
+
+
+# ============================================================
+# STEP 10: TEST STRUCTURED AI AGENT TOOLS (DAY 35)
+# ============================================================
+# Executes the automated tests for Day 35 structured tools.
+# 1. Tests claim details retrieval using a claim ID.
+# 2. Tests preliminary policy coverage lookup.
+# 3. Tests indicative repair estimate calculations.
+# 4. Verifies that the tools return expected information.
+#
+# File executed: tests/test_tools.py
+# Expected result: 3 tests passed.
+# These tests do not require Gemini answer-generation calls.
+
+python -m pytest tests/test_tools.py -v
+
+
+# ============================================================
+# STEP 11: TEST MEMORY AND AGENT TOOLS TOGETHER (DAY 35)
+# ============================================================
+# Tests Day 34 memory and Day 35 structured tools together.
+# 1. Tests saving and retrieving conversation messages.
+# 2. Verifies session isolation.
+# 3. Tests clearing conversation history.
+# 4. Tests claim details retrieval.
+# 5. Tests preliminary policy coverage lookup.
+# 6. Tests repair estimate calculations.
+#
+# Files executed:
+# tests/test_memory.py
+# tests/test_tools.py
+#
+# Your verified result: 6 passed in 0.38 seconds.
+
+python -m pytest tests/test_memory.py tests/test_tools.py -v
+
+
+# ============================================================
+# STEP 12: EXECUTE GEMINI AI AGENT (DAY 35)
+# ============================================================
+# Runs the Gemini-powered tool-calling agent.
+# 1. Receives the user's question and session ID.
+# 2. Retrieves previous conversation history from SQLite.
+# 3. Gemini identifies which tool is required.
+# 4. Executes the selected tool.
+# 5. Retrieves claim, policy, estimate or knowledge information.
+# 6. Generates a natural-language response using tool results.
+# 7. Saves the user question and agent response in SQLite.
+# 8. Uses previous messages to understand follow-up questions.
+#
+# Example:
+# First: My claim ID is CLM-1001
+# Follow-up: Can you check its details?
+#
+# Note: main.py must contain the Day 35 agent calls.
+# This step uses Gemini API requests.
+
+python main.py
+
+
+# ============================================================
+# STEP 13: VERIFY AI AGENT CONVERSATION MEMORY (DAY 35)
+# ============================================================
+# Verifies that the Gemini agent saved its conversation.
+# 1. Opens the SQLite conversation database.
+# 2. Retrieves messages from the conversation_test session.
+# 3. Displays the previous user and assistant messages.
+# 4. Confirms the agent remembers the claim ID across messages.
+# 5. Verifies conversation persistence across Python processes.
+#
+# Your verified result: 4 messages were retrieved successfully.
+
+python -c "from src.memory.conversation import get_history; print(get_history('conversation_test'))"
+
+
+# ============================================================
+# STEP 14: RUN COMPLETE PROJECT TEST SUITE (DAY 32 TO DAY 35)
+# ============================================================
+# Executes all available automated tests in the tests folder.
+# 1. Tests document chunking.
+# 2. Tests ChromaDB document storage.
+# 3. Tests SQLite conversation memory.
+# 4. Tests claim details retrieval.
+# 5. Tests preliminary policy coverage lookup.
+# 6. Tests indicative repair estimate calculations.
+# 7. Displays the final PASSED or FAILED status.
+#
+# Expected result based on the six Day 34/35 tests
+# and two Day 32 tests: 8 passed.
+#
+# Note: The final result depends on the current test files.
+
+python -m pytest tests/ -v
