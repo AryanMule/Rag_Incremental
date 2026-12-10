@@ -1,0 +1,8 @@
+langchain-community
+pypdf
+langchain-google-genai
+langchain-chroma
+chromadb
+python-dotenv
+pytest
+rank-bm25
