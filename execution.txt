@@ -234,3 +234,154 @@ python -c "from src.memory.conversation import get_history; print(get_history('c
 # Note: The final result depends on the current test files.
 
 python -m pytest tests/ -v
+
+============================================================
+STEP 15: VERIFY DAY 36 IMPLEMENTATION
+============================================================
+Checks the available Day 36 implementation and tests.
+
+1. Opens the project source code.
+2. Identifies the modules implemented for Day 36.
+3. Checks the available automated tests.
+4. Verifies whether the implemented functionality works.
+
+# List available test files.
+Get-ChildItem tests -Recurse -File -Filter "test_*.py"
+
+# Run Day 36 tests after identifying their filenames.
+# Example, only if tests/test_day36.py exists:
+python -m pytest tests/test_day36.py -v
+
+============================================================
+STEP 16: VERIFY DAY 37 IMPLEMENTATION
+============================================================
+Checks the available Day 37 implementation and tests.
+
+1. Identifies the Day 37 application modules.
+2. Checks the corresponding automated tests.
+3. Executes the relevant tests.
+4. Displays PASSED or FAILED results.
+
+# List available test files.
+Get-ChildItem tests -Recurse -File -Filter "test_*.py"
+
+# Run Day 37 tests after identifying their filenames.
+# Example, only if tests/test_day37.py exists:
+python -m pytest tests/test_day37.py -v
+
+============================================================
+STEP 17: START FASTAPI BACKEND
+============================================================
+Starts the KnowledgeHub AI FastAPI backend.
+
+1. Loads the FastAPI application from src/api/main.py.
+2. Starts the Uvicorn development server.
+3. Loads the available API routes.
+4. Enables automatic reloading when Python files change.
+5. Makes the backend available on localhost port 8000.
+
+# Activate virtual environment if not already active.
+.\venv\Scripts\Activate.ps1
+
+# Start FastAPI backend.
+python -m uvicorn src.api.main:app --reload
+
+# Backend URL:
+http://127.0.0.1:8000
+
+# Swagger API documentation:
+http://127.0.0.1:8000/docs
+
+# Expected terminal output:
+INFO: Uvicorn running on http://127.0.0.1:8000
+INFO: Application startup complete.
+
+# IMPORTANT:
+# Keep this terminal running.
+# Press CTRL+C to stop the backend.
+
+============================================================
+STEP 18: START FRONTEND
+============================================================
+Starts the KnowledgeHub AI user interface.
+
+1. Opens a second VS Code terminal.
+2. Keeps the FastAPI backend running in the first terminal.
+3. Activates the Python virtual environment if required.
+4. Starts the frontend application.
+5. Opens the frontend in the browser.
+
+# Activate virtual environment.
+.\venv\Scripts\Activate.ps1
+
+# Locate the frontend entry point.
+Get-ChildItem src -Recurse -File -Filter "*.py" | Select-Object FullName
+
+# IF USING STREAMLIT:
+# Replace the path below with the actual frontend file.
+python -m streamlit run src/frontend/app.py
+
+# IF USING REACT/VITE:
+# Run these commands from the folder containing package.json.
+npm install
+npm run dev
+
+# IMPORTANT:
+# Use only the command matching the actual frontend.
+# The Streamlit path above is an example, not a verified file.
+# Keep the frontend terminal running.
+
+============================================================
+STEP 19: VERIFY BACKEND AND FRONTEND INTEGRATION
+============================================================
+Checks whether the complete application works correctly.
+
+1. Confirms that the FastAPI backend is running.
+2. Opens the Swagger API documentation.
+3. Confirms that the frontend application opens.
+4. Submits a test question from the frontend.
+5. Checks whether the frontend sends the request to the backend.
+6. Verifies that the backend processes the request.
+7. Checks whether the response appears in the frontend.
+8. Reviews terminal logs for errors.
+
+# Backend Swagger:
+http://127.0.0.1:8000/docs
+
+# Test question:
+What is comprehensive insurance?
+
+# Expected behavior:
+# Frontend sends the question to the backend.
+# Backend processes the request.
+# Frontend displays the generated response.
+
+============================================================
+STEP 20: RUN COMPLETE PROJECT TEST SUITE (DAY 32 TO DAY 37)
+============================================================
+Runs all automated tests currently available in the project.
+
+1. Tests document ingestion and retrieval.
+2. Tests conversation memory.
+3. Tests structured AI agent tools.
+4. Executes any available Day 36 tests.
+5. Executes any available Day 37 tests.
+6. Displays the final test results.
+
+# Run all available tests.
+python -m pytest tests/ -v
+
+# Expected result:
+# All implemented tests should pass.
+# The total number depends on the current test files.
+
+============================================================
+STEP 21: STOP BACKEND AND FRONTEND
+============================================================
+Stops the running development servers.
+
+1. Open the backend terminal.
+2. Press CTRL+C.
+3. Open the frontend terminal.
+4. Press CTRL+C.
+5. Confirm both servers have stopped.
