@@ -319,7 +319,7 @@ Get-ChildItem src -Recurse -File -Filter "*.py" | Select-Object FullName
 
 # IF USING STREAMLIT:
 # Replace the path below with the actual frontend file.
-python -m streamlit run src/frontend/app.py
+python -m streamlit run src/frontend/app5.py
 
 # IF USING REACT/VITE:
 # Run these commands from the folder containing package.json.
