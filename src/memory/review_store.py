@@ -28,6 +28,14 @@ def save_review(review_id, claim_id, thread_id, recommendation):
 
     with SessionLocal() as db:
 
+        existing = db.query(Review).filter(
+            Review.claim_id == claim_id,
+            Review.status == "pending_human_review"
+        ).first()
+
+        if existing:
+            return existing.review_id
+
         review = Review(
             review_id=review_id,
             claim_id=claim_id,
@@ -38,6 +46,7 @@ def save_review(review_id, claim_id, thread_id, recommendation):
 
         db.add(review)
         db.commit()
+        return review_id
 
 
 def get_review(review_id):

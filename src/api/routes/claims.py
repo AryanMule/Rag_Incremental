@@ -176,8 +176,10 @@ def submit_for_review(claim_id: str, user_id: str = Header()):
     if not result.get("__interrupt__"):
         raise HTTPException(500, "Workflow did not pause for review")
     review = result["review_request"]
-    save_review(review["review_id"], claim_id, thread_id, review["recommendation"])
-    return {"claim_id": claim_id, "review_id": review["review_id"], "status": "pending_human_review"}
+    saved_review_id = save_review(
+        review["review_id"], claim_id, thread_id, review["recommendation"]
+    )
+    return {"claim_id": claim_id, "review_id": saved_review_id, "status": "pending_human_review"}
 
 
 # Static /reviews/pending must be registered before /reviews/{review_id}.
@@ -218,13 +220,8 @@ def review_details(review_id: str, user_id: str = Header()):
 def review_decision(review_id: str, data: ReviewDecision, user_id: str = Header()):
     if USERS.get(user_id) != "claims_reviewer":
         raise HTTPException(403, "Only reviewers can decide")
-    if data.decision not in {"approve", "override", "request_more_information"}:
+    if data.decision not in {"approve", "request_more_information", "reject"}:
         raise HTTPException(400, "Invalid decision")
-    if data.decision == "override":
-        if len(data.reason.strip()) < 10:
-            raise HTTPException(400, "Override requires a reason of at least 10 characters")
-        if not data.new_recommendation or not data.new_recommendation.strip():
-            raise HTTPException(400, "New recommendation is required for override")
 
     review = get_review(review_id)
     if not review:

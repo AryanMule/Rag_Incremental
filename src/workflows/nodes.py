@@ -508,6 +508,9 @@ def apply_review_decision(state: ClaimAssessmentState):
     elif decision == "request_more_information":
         status = "needs_more_information"
 
+    elif decision == "reject":
+        status = "rejected"
+
     else:
         raise ValueError(
             f"Invalid reviewer decision: {decision}"
