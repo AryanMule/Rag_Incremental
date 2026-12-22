@@ -7,6 +7,8 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.types import interrupt
 
 from src.workflows.state import ClaimAssessmentState
+from src.database.database import SessionLocal
+from src.database.models import Claim
 
 from src.tools.claims import get_claim_details
 from src.tools.policy import lookup_policy_coverage
@@ -115,11 +117,33 @@ def retrieve_evidence(state: ClaimAssessmentState):
 
     question = state.get("question")
 
+    policy_result = state.get("policy_result") or {}
+    policy = policy_result.get("policy") or {}
+
     if not question:
 
         question = (
-            f"What policy clauses and SOP evidence requirements apply "
-            f"to {claim['damage_type']} damage?"
+            f"Motor insurance claim assessment for "
+            f"policy number {claim['policy_number']}, "
+            f"policy type {policy.get('policy_type', 'unknown')}, "
+            f"damage type {claim['damage_type']}, "
+            f"vehicle type {claim['vehicle_type']}, "
+            f"severity {claim['severity']}, "
+            f"incident date {claim['incident_date']}. "
+            f"Incident description: "
+            f"{claim['reported_description']}. "
+            f"Retrieve relevant policy documents and SOPs covering: "
+            f"1. Applicable policy coverage clauses and conditions. "
+            f"2. Policy exclusions and limitations. "
+            f"3. Applicable coverage rule "
+            f"{policy_result.get('rule_id', 'unknown')}. "
+            f"4. Policy validity and cancellation conditions. "
+            f"5. Required claim documents and evidence. "
+            f"6. Missing and conditional evidence requirements. "
+            f"7. Claim investigation and human review procedures. "
+            f"Prioritize policy document IDs "
+            f"{policy_result.get('source_document_ids', [])} "
+            f"and SOP documents relevant to this claim."
         )
 
     documents = search_knowledge_for_graph(
@@ -251,56 +275,57 @@ def specialist_supervisor(state: ClaimAssessmentState):
 # --------------------------------------------------
 
 def policy_specialist(state: ClaimAssessmentState):
-
+ 
     claim = state["claim"]
-
+    policy_result = state.get("policy_result") or {}
+ 
+    source_ids = policy_result.get("source_document_ids", [])
+ 
     # Retrieve only policy documents
     policies = [
         doc
         for doc in state["retrieved_evidence"]
         if (doc.get("document_id") or "").startswith("POL-")
     ]
-
-    # Do not ask Gemini to invent findings without documents , Guardrail Against Hallucination (Early Exit)
-
-
+ 
+    # Do not ask Gemini to invent findings without documents
     if not policies:
-
+ 
         return {
             "policy_findings": PolicyFindings(
                 summary="No policy documents were retrieved."
             ).model_dump()
         }
-
+ 
     context = "\n\n".join(
         f"Document: {doc.get('document_id')}\n"
         f"Page: {doc.get('page')}\n"
         f"Content: {doc.get('content')}"
         for doc in policies
     )
-
+ 
     prompt = f"""
 You are a motor insurance Policy Specialist Agent.
-
+ 
 Your responsibility is to analyze relevant policy
 clauses and exclusions for a motor insurance claim.
-
+ 
 CLAIM DETAILS:
 {claim}
-
+ 
 RETRIEVED POLICY DOCUMENTS:
 {context}
-
+ 
 YOUR TASK:
-
+ 
 1. Identify applicable policy clauses.
 2. Identify relevant policy exclusions.
 3. Identify conflicting or uncertain information.
 4. Provide supporting document IDs and page numbers.
 5. Summarize the policy findings.
-
+ 
 IMPORTANT RULES:
-
+ 
 - Use only the provided policy documents.
 - Do not invent policy clauses.
 - Do not use historical claims as policy authority.
@@ -308,16 +333,25 @@ IMPORTANT RULES:
 - Do not approve or reject claims.
 - Do not change deterministic policy coverage results.
 - If information is insufficient, clearly mention it.
-
+ 
+CLAIM POLICY REFERENCES:
+{source_ids}
+ 
+IMPORTANT:
+- Prioritize policy documents referenced by the claim's policy lookup.
+- Other retrieved policy documents may provide general context.
+- Do not assume every retrieved policy document applies to this claim.
+- If the referenced policy document is missing, explicitly mention it.
+ 
 Return your findings in the required structured format.
 """
-
+ 
     structured_llm = llm.with_structured_output(
         PolicyFindings
     )
-
+ 
     response = structured_llm.invoke(prompt)
-
+ 
     return {
         "policy_findings": response.model_dump()
     }
@@ -428,32 +462,33 @@ def assessment_coordinator(state: ClaimAssessmentState):
 # 10. Determine Assessment Route
 # --------------------------------------------------
 
-def route_assessment(state: ClaimAssessmentState):
-
-    if state["claim"] is None:
-        return "claim_not_found"
-
-    policy = state["policy_result"]
-
-    if policy is None:
-        return "needs_review"
-
-    if policy["rule_id"] in ["PERIOD-001", "CANCEL-001"]:
-        return "needs_review"
-
-    if state["missing_information"]:
-        return "needs_information"
-
-    return "ready_for_human_review"
-
-
 def set_assessment_status(state: ClaimAssessmentState):
 
-    route = route_assessment(state)
+    if state["claim"] is None:
+        status = "claim_not_found"
 
-    return {
-        "status": route
-    }
+    elif state["policy_result"] is None:
+        status = "needs_review"
+
+    elif state["policy_result"]["rule_id"] in ["PERIOD-001", "CANCEL-001"]:
+        status = "needs_review"
+
+    elif state["missing_information"]:
+        status = "needs_information"
+
+    else:
+        status = "ready_for_human_review"
+
+    # Save completed preliminary assessment
+    with SessionLocal() as db:
+
+        claim = db.get(Claim, state["claim_id"])
+
+        if claim:
+            claim.preliminary_assessment = state["preliminary_report"]
+            db.commit()
+
+    return {"status": status}
 
 
 # --------------------------------------------------
